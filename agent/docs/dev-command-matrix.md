@@ -347,17 +347,31 @@ ACK, несколько сессий аккаунта и изоляцию вла
 ## Checkout frontend / gateway
 
 Для полного изолированного HTTP smoke сначала собрать Store, Cart, Order, Payment и
-Client gateway. Затем из workspace: `node agent/scripts/smoke-order-checkout.cjs`.
+оба gateway (Client и Admin). Затем из workspace: `node agent/scripts/smoke-order-checkout.cjs`.
 Используются случайные схемы и private broker queues; рабочие таблицы не меняются.
 Identity ограничен session fixture; commerce-сервисы и HTTP Order/Cart gateway настоящие.
+Профиль также проверяет Admin SessionAuthGuard, отмену, корректировку состава,
+исполнение, возврат денег и отдельную приёмку на склад. Order worker в fixture
+выключен: harness сам вызывает checkout и management processors.
 
 Для ручной проверки экранов добавить `--browser`: временный BFF слушает 127.0.0.1:4031.
+Admin BFF слушает 127.0.0.1:4032; Admin watcher — с
+`ADMIN_GATEWAY_URL=http://127.0.0.1:4032` на отдельном порту. Для входа в этот
+изолированный профиль используются только fixture-значения `manager@example.org` / `test`;
+обычная Identity и её пользователи не затрагиваются.
+
 Watcher Desktop запускать с CLIENT_GATEWAY_URL=http://127.0.0.1:4031 и
 PUBLIC_CLIENT_GATEWAY_URL=http://localhost:4031. В stdin smoke доступны `fail`, `succeed`,
 `stop`; первые две команды отправляют результат только во внутренний test Payment.
 `stop` удаляет временные ресурсы. Это контур checkout, а не полноценная витрина:
 каталог и Socket gateway к этой fixture не подключены. Логику quantities/socket проверяют
 существующие widget tests и отдельный cart/socket smoke.
+
+Если прежний checkout-стенд нужно сохранить, `--admin-browser` поднимает новый
+Client BFF на 4033 и Admin BFF на 4032. Desktop watcher на 3101 использует
+`NEXT_DEV_DIST_DIR=.next/order-management-preview`, чтобы отделить cache/lock
+от существующего watcher. Персональная ссылка preview хранится только во временном
+файле с правами 0600, удаляемом вместе с этим новым стендом; её не выводят в логи.
 
 На рабочем компьютере запускать тяжёлые проверки последовательно. Для storefront unit
 использовать Node `--test-concurrency=1` перед glob-аргументами существующего test:storefront.

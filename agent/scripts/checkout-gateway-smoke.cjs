@@ -7,7 +7,7 @@ const { randomUUID } = require('node:crypto');
 const { createInterface } = require('node:readline');
 
 module.exports = async function checkoutGatewaySmoke(context) {
-  const { workspace, cartEnv, queues, apps, cartCall, orderCall, paymentCall, processor, shopUuid, records, until } = context;
+  const { workspace, cartEnv, queues, apps, cartCall, orderCall, paymentCall, processor, managementProcessor, shopUuid, records, until } = context;
   const gatewayRoot = resolve(workspace, 'backend/gateway/sellgar.client.gateway/code');
   const local = createRequire(resolve(gatewayRoot, 'package.json'));
   const load = path => local(resolve(gatewayRoot, 'dist', path));
@@ -44,9 +44,10 @@ module.exports = async function checkoutGatewaySmoke(context) {
   apps.push(app);
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.useGlobalFilters(new (load('common/exceptions/all-exception.filter').AllExceptionsFilter)());
-  app.enableCors({ origin: 'http://localhost:3100', credentials: true });
-  const browser = process.argv.includes('--browser');
-  await app.listen(browser ? 4031 : 0, '127.0.0.1');
+  app.enableCors({ origin: ['http://localhost:3100', 'http://localhost:3101'], credentials: true });
+  const browser = process.argv.includes('--browser') || process.argv.includes('--admin-browser');
+  const browserPort = process.argv.includes('--admin-browser') ? 4033 : 4031;
+  await app.listen(browser ? browserPort : 0, '127.0.0.1');
   const base = await app.getUrl();
   async function http(path, body, session = true) {
     const response = await fetch(base + path, {
@@ -96,10 +97,10 @@ module.exports = async function checkoutGatewaySmoke(context) {
   const worker = setInterval(async () => {
     if (running) return;
     running = true;
-    try { await processor.runOnce(); } catch { console.error('Isolated checkout worker failed'); }
+    try { await processor.runOnce(); await managementProcessor.runOnce(); } catch { console.error('Isolated checkout worker failed'); }
     finally { running = false; }
   }, 250);
-  console.log('READY: isolated checkout BFF on http://127.0.0.1:4031; stdin: succeed / fail / stop');
+  console.log(`READY: isolated checkout BFF on http://127.0.0.1:${browserPort}; Admin BFF on http://127.0.0.1:4032; stdin: succeed / fail / stop`);
   const input = createInterface({ input: process.stdin });
   try {
     await new Promise(done => {

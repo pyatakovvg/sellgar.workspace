@@ -31,9 +31,10 @@ const queues = Object.fromEntries(
 );
 const orderEventQueue = `${exchange}.order.events`;
 const manifest = resolve(tmpdir(), `sellgar-checkout-smoke-${suffix}.json`);
+const previewManifest = resolve(tmpdir(), "sellgar-order-management-preview.json");
 
-async function until(read, ready) {
-  const deadline = Date.now() + 15000;
+async function until(read, ready, timeoutMs = 15000) {
+  const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const result = await read();
     if (ready(result)) return result;
@@ -330,6 +331,7 @@ async function main() {
       AMQP_STORE_SRV_COMMAND_QUEUE: queues.store,
       AMQP_EVENTS_EXCHANGE: exchange,
       ORDER_WORKER_ENABLED: "false",
+      PAGINATION_TOKEN_SECRET: "isolated-order-management-pagination-secret",
       OUTBOX_PUBLISH_INTERVAL_MS: "50",
       AMQP_PAYMENT_SRV_COMMAND_QUEUE: queues.payment,
       AMQP_ORDER_SRV_EVENT_QUEUE: orderEventQueue,
@@ -348,6 +350,10 @@ async function main() {
     const processor = orderApp.get(
       load("order", "order/service/order-processor.service")
         .OrderProcessorService,
+    );
+    const managementProcessor = orderApp.get(
+      load("order", "order/management/service/order-operation-processor.service")
+        .OrderOperationProcessorService,
     );
     const { firstValueFrom, timeout } = local("order")("rxjs");
     const { ClientProxyFactory, Transport } = local("order")(
@@ -600,8 +606,17 @@ async function main() {
     assert.equal(retained.items[0].checkoutUuid, null);
     // Verify the actual public boundary against the same isolated services.
     await store.db.query("UPDATE record_inventory SET quantity=5 WHERE record_uuid=$1", [records[1]]);
+    // Restore the fixture price after testing agreement immutability.
+    storeFixture.version++;
+    storeFixture.offers[0].records[0].currentPrice.value = "125.50";
+    await store.db.query("UPDATE price_history SET value=125.50 WHERE record_uuid=$1", [records[0]]);
+    await projections.synchronize("store_product", storeFixture);
+    await require("./order-management-gateway-smoke.cjs")({
+      workspace, cartEnv, queues, apps, cartCall, orderCall, paymentCall, processor, managementProcessor,
+      shopUuid, records, until, exchange, orderDb: order.db, storeDb: store.db, previewManifest,
+    });
     await require("./checkout-gateway-smoke.cjs")({
-      workspace, cartEnv, queues, apps, cartCall, orderCall, paymentCall, processor,
+      workspace, cartEnv, queues, apps, cartCall, orderCall, paymentCall, processor, managementProcessor,
       shopUuid, records, until, exchange, orderDb: order.db,
     });
     console.log(
@@ -625,6 +640,7 @@ async function main() {
       await db.destroy();
     }
     if (existsSync(manifest)) unlinkSync(manifest);
+    if ((process.argv.includes("--browser") || process.argv.includes("--admin-browser")) && existsSync(previewManifest)) unlinkSync(previewManifest);
     for (const name of Object.keys(process.env))
       if (!(name in previousEnv)) delete process.env[name];
     Object.assign(process.env, previousEnv);
