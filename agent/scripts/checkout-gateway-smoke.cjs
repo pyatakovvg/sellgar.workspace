@@ -62,25 +62,31 @@ module.exports = async function checkoutGatewaySmoke(context) {
   }
   for (const recordUuid of records) await cartCall('cart.item.add', { ...scope, recordUuid, quantity: 1, idempotencyKey: randomUUID() });
   const cart = await http('/v1/cart');
-  const selection = { commandId: randomUUID(), cartUuid: cart.uuid, items: [{ recordUuid: records[0], quantity: 1, expectedItemVersion: cart.items[0].version }] };
+  const selected = cart.items.find(item => item.recordUuid === records[0]);
+  assert.ok(selected);
+  const selection = { commandId: randomUUID(), cartUuid: cart.uuid, items: [{ recordUuid: selected.recordUuid, quantity: selected.quantity, expectedItemVersion: selected.version }] };
   const draft = await http('/v1/orders/drafts', selection);
   assert.equal((await http('/v1/orders/drafts', selection)).uuid, draft.uuid);
   assert.equal(draft.snapshot.ownerUuid, undefined);
   assert.equal(draft.snapshot.items[0].expectedItemVersion, undefined);
-  const confirmed = await http(`/v1/orders/${draft.uuid}/confirm`, { commandId: randomUUID(), email: 'checkout@example.org' });
+  const confirmed = await http(`/v1/orders/${draft.uuid}/confirm`, { commandId: randomUUID(), email: 'checkout@example.org', phone: '+7 (999) 123-45-67' });
+  assert.equal(confirmed.order.phone, '+79991234567');
   await processor.runOnce(); await processor.runOnce();
   await until(() => cartCall('cart.get', scope), value => value.items.length === 1);
   const link = { orderUuid: draft.uuid, accessToken: confirmed.accessToken };
-  assert.equal((await http('/v1/order-links/resolve', link, false)).status, 'ready');
+  const linked = await http('/v1/order-links/resolve', link, false);
+  assert.equal(linked.status, 'ready');
+  assert.equal(linked.phone, '+79991234567');
   const paymentCommand = { ...link, commandId: randomUUID() };
   const paying = await http('/v1/order-links/pay', paymentCommand, false);
   assert.equal(paying.status, 'processing');
   assert.equal((await http('/v1/order-links/pay', paymentCommand, false)).paymentUuid, paying.paymentUuid);
+  const paymentStartedAt = Date.now();
   await processor.runOnce();
-  await paymentCall('payment.test.result', { commandId: randomUUID(), orderUuid: draft.uuid, paymentUuid: paying.paymentUuid, outcome: 'succeeded' });
   await until(() => orderCall('order.get', { ...scope, orderUuid: draft.uuid }), value => value.status === 'paid');
+  assert.ok(Date.now() - paymentStartedAt >= 9000, 'Test payment succeeded before its delay');
   assert.equal((await http('/v1/order-links/resolve', link, false)).status, 'paid');
-  console.log('PASS: public HTTP → actual Cart/Order/Store/test Payment; personal link without session; immutable selected draft; idempotent payment; paid result');
+  console.log('PASS: public HTTP → actual Cart/Order/Store/test Payment; personal link without session; immutable selected draft; idempotent payment; automatic paid result after ten seconds');
   if (!browser) return;
 
   // A fresh, isolated basket for manual browser verification. No public application data is touched.

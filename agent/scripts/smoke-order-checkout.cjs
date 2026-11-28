@@ -33,7 +33,7 @@ const orderEventQueue = `${exchange}.order.events`;
 const manifest = resolve(tmpdir(), `sellgar-checkout-smoke-${suffix}.json`);
 
 async function until(read, ready) {
-  const deadline = Date.now() + 10000;
+  const deadline = Date.now() + 15000;
   while (Date.now() < deadline) {
     const result = await read();
     if (ready(result)) return result;
@@ -412,6 +412,7 @@ async function main() {
       orderUuid: draft.uuid,
       commandId: randomUUID(),
       email: "buyer@example.org",
+      phone: "+79991234567",
     };
     const confirmed = await orderCall("order.confirm", confirmation);
     await processor.runOnce();
@@ -482,6 +483,7 @@ async function main() {
       orderUuid: payingDraft.uuid,
       commandId: randomUUID(),
       email: "buyer@example.org",
+      phone: "+79991234567",
     });
     await processor.runOnce();
     await processor.runOnce();
@@ -581,6 +583,7 @@ async function main() {
       orderUuid: secondDraft.uuid,
       commandId: randomUUID(),
       email: "buyer@example.org",
+      phone: "+79991234567",
     });
     for (let i = 0; i < 4; i++) await processor.runOnce();
     assert.equal(
