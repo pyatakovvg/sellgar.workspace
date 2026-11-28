@@ -4,7 +4,8 @@
 const assert = require("node:assert/strict");
 const { createRequire } = require("node:module");
 const { randomUUID } = require("node:crypto");
-const { readFileSync } = require("node:fs");
+const { readFileSync, writeFileSync, unlinkSync, existsSync } = require("node:fs");
+const { tmpdir } = require("node:os");
 const { parseEnv } = require("node:util");
 const { resolve } = require("node:path");
 
@@ -29,6 +30,7 @@ const queues = Object.fromEntries(
   ]),
 );
 const orderEventQueue = `${exchange}.order.events`;
+const manifest = resolve(tmpdir(), `sellgar-checkout-smoke-${suffix}.json`);
 
 async function until(read, ready) {
   const deadline = Date.now() + 10000;
@@ -74,6 +76,7 @@ async function main() {
         }),
       ).initialize();
       databases.push({ db, schema });
+      writeFileSync(manifest, JSON.stringify({ suffix, schemas: databases.map(entry => entry.schema), queues, exchange }), { mode: 0o600 });
       await db.runMigrations();
       return { db, schema };
     }
@@ -592,6 +595,12 @@ async function main() {
     const retained = await cartCall("cart.get", secondScope);
     assert.equal(retained.items.length, 1);
     assert.equal(retained.items[0].checkoutUuid, null);
+    // Verify the actual public boundary against the same isolated services.
+    await store.db.query("UPDATE record_inventory SET quantity=5 WHERE record_uuid=$1", [records[1]]);
+    await require("./checkout-gateway-smoke.cjs")({
+      workspace, cartEnv, queues, apps, cartCall, orderCall, paymentCall, processor,
+      shopUuid, records, until, exchange, orderDb: order.db,
+    });
     console.log(
       "PASS: Cart → Order → Store reserve → selected Cart removal; fixed agreement; test Payment processing → paid via real outbox; reserve retained; ready-only expiry; stock rejection leaves Cart intact",
     );
@@ -612,6 +621,7 @@ async function main() {
       await db.query(`DROP SCHEMA "${schema}" CASCADE`);
       await db.destroy();
     }
+    if (existsSync(manifest)) unlinkSync(manifest);
     for (const name of Object.keys(process.env))
       if (!(name in previousEnv)) delete process.env[name];
     Object.assign(process.env, previousEnv);

@@ -130,8 +130,8 @@ Store владеет ассортиментом, категориями, учё�
 Команды/события идут через RMQ; внутренний `/health` на `PORT` (default 8080)
 проверяет PostgreSQL и оба consumer. Проверки: `yarn test --runInBand`,
 `yarn test:integration`; в Kubernetes Ingress нет. Внутренние RMQ-команды резервов
-реализованы в Store; первый backend-этап Order/Cart проверен локально, gateway,
-экраны ещё не подключены; Payment — тестовая интеграция. Контракт —
+реализованы в Store; Order/Cart, публичный Client gateway и экраны оформления
+проверены локально; Payment — тестовая интеграция. Контракт —
 `backend/service/sellgar.store.service/docs/reservations.md`.
 
 ### Cart Service
@@ -167,8 +167,8 @@ yarn test:integration
 Integration создаёт случайную схему. Credentials берутся из environment или файла,
 явно указанного в `ORDER_TEST_ENV_FILE`; тестовая схема не является рабочей схемой.
 Для рабочего запуска необходим собственный `.env` по `.env.example` и миграции
-собственной базы Order. Публичного checkout API пока нет; Payment работает через
-тестовый адаптер, без банковских операций.
+собственной базы Order. Публичный checkout API находится в Client gateway;
+Payment работает через тестовый адаптер, без банковских операций.
 
 После сборки Cart/Store/Order/Payment из workspace root:
 
@@ -343,3 +343,23 @@ node agent/scripts/smoke-client-cart-socket.cjs
 Проверка использует случайные схемы, пользователей и очереди, читает исходные
 товары без изменений; проверяет login/renew/logout, HTTP Cart, private live/replay,
 ACK, несколько сессий аккаунта и изоляцию владельцев. Ресурсы удаляются после smoke.
+
+## Checkout frontend / gateway
+
+Для полного изолированного HTTP smoke сначала собрать Store, Cart, Order, Payment и
+Client gateway. Затем из workspace: `node agent/scripts/smoke-order-checkout.cjs`.
+Используются случайные схемы и private broker queues; рабочие таблицы не меняются.
+Identity ограничен session fixture; commerce-сервисы и HTTP Order/Cart gateway настоящие.
+
+Для ручной проверки экранов добавить `--browser`: временный BFF слушает 127.0.0.1:4031.
+Watcher Desktop запускать с CLIENT_GATEWAY_URL=http://127.0.0.1:4031 и
+PUBLIC_CLIENT_GATEWAY_URL=http://localhost:4031. В stdin smoke доступны `fail`, `succeed`,
+`stop`; первые две команды отправляют результат только во внутренний test Payment.
+`stop` удаляет временные ресурсы. Это контур checkout, а не полноценная витрина:
+каталог и Socket gateway к этой fixture не подключены. Логику quantities/socket проверяют
+существующие widget tests и отдельный cart/socket smoke.
+
+На рабочем компьютере запускать тяжёлые проверки последовательно. Для storefront unit
+использовать Node `--test-concurrency=1` перед glob-аргументами существующего test:storefront.
+Production build проверен в user systemd scope с MemoryMax=3G, MemorySwapMax=256M и
+NODE_OPTIONS=--max-old-space-size=1024. Это лимит всей группы процессов, а не только heap Node.
