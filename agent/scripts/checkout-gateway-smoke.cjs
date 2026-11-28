@@ -71,13 +71,15 @@ module.exports = async function checkoutGatewaySmoke(context) {
   assert.equal(draft.snapshot.ownerUuid, undefined);
   assert.equal(draft.snapshot.items[0].expectedItemVersion, undefined);
   const confirmed = await http(`/v1/orders/${draft.uuid}/confirm`, { commandId: randomUUID(), email: 'checkout@example.org', phone: '+7 (999) 123-45-67' });
-  assert.equal(confirmed.order.phone, '+79991234567');
+  assert.equal('phone' in confirmed.order, false);
+  assert.equal('email' in confirmed.order, false);
   await processor.runOnce(); await processor.runOnce();
   await until(() => cartCall('cart.get', scope), value => value.items.length === 1);
   const link = { orderUuid: draft.uuid, accessToken: confirmed.accessToken };
   const linked = await http('/v1/order-links/resolve', link, false);
   assert.equal(linked.status, 'ready');
-  assert.equal(linked.phone, '+79991234567');
+  assert.equal('phone' in linked, false);
+  assert.equal('email' in linked, false);
   const paymentCommand = { ...link, commandId: randomUUID() };
   const paying = await http('/v1/order-links/pay', paymentCommand, false);
   assert.equal(paying.status, 'processing');
