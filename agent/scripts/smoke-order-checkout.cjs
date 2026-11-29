@@ -421,8 +421,8 @@ async function main() {
       phone: "+79991234567",
     };
     const confirmed = await orderCall("order.confirm", confirmation);
-    await processor.runOnce();
-    await processor.runOnce();
+    assert.equal(confirmed.order.status, "ready");
+    assert.ok(confirmed.order.paymentDueAt);
     const accepted = await orderCall("order.get", {
       ...scope,
       orderUuid: draft.uuid,
@@ -584,13 +584,16 @@ async function main() {
       "UPDATE record_inventory SET quantity=0 WHERE record_uuid=$1",
       [records[1]],
     );
-    await orderCall("order.confirm", {
-      ...secondScope,
-      orderUuid: secondDraft.uuid,
-      commandId: randomUUID(),
-      email: "buyer@example.org",
-      phone: "+79991234567",
-    });
+    await assert.rejects(
+      orderCall("order.confirm", {
+        ...secondScope,
+        orderUuid: secondDraft.uuid,
+        commandId: randomUUID(),
+        email: "buyer@example.org",
+        phone: "+79991234567",
+      }),
+      (error) => error.statusCode === 409,
+    );
     for (let i = 0; i < 4; i++) await processor.runOnce();
     assert.equal(
       (
