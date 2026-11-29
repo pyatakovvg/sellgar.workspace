@@ -484,7 +484,7 @@ async function main() {
         },
       ],
     });
-    await orderCall("order.confirm", {
+    const payingConfirmation = await orderCall("order.confirm", {
       ...payingScope,
       orderUuid: payingDraft.uuid,
       commandId: randomUUID(),
@@ -494,6 +494,7 @@ async function main() {
     await processor.runOnce();
     await processor.runOnce();
     const payCommand = {
+      expectedVersion: payingConfirmation.order.version,
       ...payingScope,
       orderUuid: payingDraft.uuid,
       commandId: randomUUID(),
@@ -526,6 +527,7 @@ async function main() {
     const previousPayment = paying.paymentUuid;
     paying = await orderCall("order.pay", {
       ...payCommand,
+      expectedVersion: readyAgain.version,
       commandId: randomUUID(),
     });
     assert.notEqual(paying.paymentUuid, previousPayment);

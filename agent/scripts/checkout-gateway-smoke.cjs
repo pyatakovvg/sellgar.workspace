@@ -82,7 +82,7 @@ module.exports = async function checkoutGatewaySmoke(context) {
   assert.equal(linked.status, 'ready');
   assert.equal('phone' in linked, false);
   assert.equal('email' in linked, false);
-  const paymentCommand = { ...link, commandId: randomUUID() };
+  const paymentCommand = { ...link, commandId: randomUUID(), expectedVersion: linked.version };
   const paying = await http('/v1/order-links/pay', paymentCommand, false);
   assert.equal(paying.status, 'processing');
   assert.equal((await http('/v1/order-links/pay', paymentCommand, false)).paymentUuid, paying.paymentUuid);

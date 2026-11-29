@@ -39,7 +39,7 @@ module.exports = async function orderManagementGatewaySmoke(context) {
     return { order: await detail(draft.uuid), scope, accessToken: confirmed.accessToken };
   }
   async function pay(fixture) {
-    const paying = await orderCall('order.pay', { ...fixture.scope, orderUuid: fixture.order.uuid, commandId: randomUUID() });
+    const paying = await orderCall('order.pay', { ...fixture.scope, orderUuid: fixture.order.uuid, commandId: randomUUID(), expectedVersion: fixture.order.version });
     await processor.runOnce();
     await paymentCall('payment.test.result', { paymentUuid: paying.paymentUuid, orderUuid: paying.uuid, commandId: randomUUID(), outcome: 'succeeded' });
     fixture.order = await until(() => detail(paying.uuid), value => value.status === 'paid');
@@ -62,7 +62,7 @@ module.exports = async function orderManagementGatewaySmoke(context) {
 
   const reduced = await ready([2]);
   const reducedSnapshot = JSON.stringify(reduced.order.snapshot);
-  reduced.order = (await change(reduced.order, 'reduce', [{ recordUuid: records[0], quantity: 1 }])).order;
+  reduced.order = (await change(reduced.order, 'adjust', [{ recordUuid: records[0], quantity: 1 }])).order;
   assert.equal(reduced.order.management.currentTotal, '125.50');
   assert.equal(JSON.stringify(reduced.order.snapshot), reducedSnapshot);
   await pay(reduced);
@@ -73,6 +73,29 @@ module.exports = async function orderManagementGatewaySmoke(context) {
   assert.equal(paidCancellation.management.refundDueAmount, '0.00');
   const publicCancelled = await orderCall('order.getByAccessToken', { accessToken: reduced.accessToken });
   assert.equal(publicCancelled.management.currentTotal, '0.00');
+
+  const adjusted = await ready([2]);
+  const oldVersion = adjusted.order.version;
+  const initialAgreement = JSON.stringify(adjusted.order.snapshot);
+  const oldDeadline = adjusted.order.paymentDueAt;
+  adjusted.order = (await change(adjusted.order, 'adjust', [{ recordUuid: records[0], quantity: 3 }])).order;
+  assert.equal(adjusted.order.management.currentTotal, '376.50');
+  assert.equal(adjusted.order.management.items[0].quantity, 3);
+  assert.ok(new Date(adjusted.order.paymentDueAt) >= new Date(oldDeadline));
+  await assert.rejects(orderCall('order.pay', { ...adjusted.scope, orderUuid: adjusted.order.uuid,
+    commandId: randomUUID(), expectedVersion: oldVersion }), error => error.statusCode === 409);
+  const preserved = { total: adjusted.order.management.currentTotal, deadline: adjusted.order.paymentDueAt };
+  adjusted.order = (await change(adjusted.order, 'adjust', [{ recordUuid: records[0], quantity: 100 }])).order;
+  assert.ok(adjusted.order.operations.some(operation => operation.kind === 'adjust' && operation.status === 'failed'));
+  assert.equal(adjusted.order.management.currentTotal, preserved.total);
+  assert.equal(adjusted.order.paymentDueAt, preserved.deadline);
+  await pay(adjusted);
+  adjusted.order = (await change(adjusted.order, 'fulfill', [{ recordUuid: records[0], quantity: 3 }])).order;
+  assert.equal(adjusted.order.management.items[0].fulfilledQuantity, 3);
+  adjusted.order = (await change(adjusted.order, 'return', [{ recordUuid: records[0], quantity: 3 }])).order;
+  assert.equal(adjusted.order.management.refundedAmount, '376.50');
+  adjusted.order = (await change(adjusted.order, 'restock', [{ recordUuid: records[0], quantity: 3 }])).order;
+  assert.equal(JSON.stringify(adjusted.order.snapshot), initialAgreement);
 
   const fulfilled = await pay(await ready([2, 1]));
   const fulfilledSnapshot = JSON.stringify(fulfilled.order.snapshot);
