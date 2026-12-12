@@ -90,6 +90,26 @@ yarn start:identity_srv.dev
 (default 8080) проверяет PostgreSQL и RMQ consumer. В Kubernetes нет внешнего Ingress.
 Runtime smoke также проверяет гостевую сессию через Client gateway.
 
+### OTP Service
+
+Рабочая директория: `backend/service/sellgar.otp.service/code`.
+
+```bash
+yarn install --immutable
+yarn format:check
+yarn test --runInBand
+yarn build
+yarn migration:run
+yarn start:prod
+```
+
+Только RMQ `otp.issue` / `otp.verify`; внутренний `GET /health` на `PORT`
+(default 8080) проверяет БД и command consumer. Внешнего Ingress нет.
+Интеграции запускаются только с изолированными PostgreSQL/RabbitMQ:
+`OTP_INTEGRATION=true OTP_RMQ_INTEGRATION=true yarn test:integration`.
+Конфигурация и контракт — README сервиса, rollout — infrastructure `docs/otp-service.md`.
+Доставка SMS/email отложена, исходный код в ответах/логах отсутствует.
+
 ### Product Service
 
 Рабочая директория:

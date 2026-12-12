@@ -42,6 +42,8 @@
 | Client gateway | `backend/gateway/sellgar.client.gateway/AGENTS.md` | build/run/smoke из [dev-command-matrix.md](dev-command-matrix.md) |
 | Socket gateway | `backend/gateway/sellgar.socket.gateway/AGENTS.md` | build/test + socket/RMQ smoke из [dev-command-matrix.md](dev-command-matrix.md) |
 | Identity service | `backend/service/sellgar.identity.service/AGENTS.md` | build/run/smoke из [dev-command-matrix.md](dev-command-matrix.md) |
+| OTP service | `backend/service/sellgar.otp.service/AGENTS.md` | unit/build, PostgreSQL/RMQ integration и image smoke; доставка SMS/email отдельно |
+| Деплой OTP | `infrastructure/sellgar.infrastructure/docs/otp-service.md` | CI, CNPG, миграции, digest и readiness |
 | Product service | `backend/service/sellgar.product.service/AGENTS.md` | product contract smoke, особенно images/variants |
 | Store service | `backend/service/sellgar.store.service/AGENTS.md` | sellable product design/build |
 | Cart service | `backend/service/sellgar.cart.service/AGENTS.md` | build, PostgreSQL integration и изолированный RMQ smoke |
@@ -65,6 +67,7 @@ Backend:
 - `backend/gateway/sellgar.client.gateway/AGENTS.md`
 - `backend/gateway/sellgar.socket.gateway/AGENTS.md`
 - `backend/service/sellgar.identity.service/AGENTS.md`
+- `backend/service/sellgar.otp.service/AGENTS.md`
 - `backend/service/sellgar.product.service/AGENTS.md`
 - `backend/service/sellgar.store.service/AGENTS.md`
 - `backend/service/sellgar.cart.service/AGENTS.md`

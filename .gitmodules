@@ -70,3 +70,7 @@
 	path = backend/service/sellgar.payment.service
 	url = git@github.com:sellgar/sellgar.payment.service.git
 	branch = development
+[submodule "backend/service/sellgar.otp.service"]
+	path = backend/service/sellgar.otp.service
+	url = git@github.com:sellgar/sellgar.otp.service.git
+	branch = development
