@@ -12,6 +12,7 @@ REPOS=(
   "sellgar.client.gateway"
   "sellgar.socket.gateway"
   "sellgar.identity.service"
+  "sellgar.otp.service"
   "sellgar.product.service"
   "sellgar.outbox.library"
   "sellgar.store.service"
@@ -36,6 +37,7 @@ CLONE_REPOS=(
   "sellgar.client.gateway"
   "sellgar.socket.gateway"
   "sellgar.identity.service"
+  "sellgar.otp.service"
   "sellgar.product.service"
   "sellgar.outbox.library"
   "sellgar.store.service"
@@ -75,6 +77,9 @@ repo_dir() {
       ;;
     sellgar.identity.service)
       printf '%s\n' "$WORKSPACE_DIR/backend/service/sellgar.identity.service"
+      ;;
+    sellgar.otp.service)
+      printf '%s\n' "$WORKSPACE_DIR/backend/service/sellgar.otp.service"
       ;;
     sellgar.product.service)
       printf '%s\n' "$WORKSPACE_DIR/backend/service/sellgar.product.service"
