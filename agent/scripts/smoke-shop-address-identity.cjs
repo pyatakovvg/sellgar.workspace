@@ -416,6 +416,23 @@ async function main() {
     const carrierPage = await fulfillmentHttp("GET", "/carriers?limit=10");
     assert.equal(carrierPage.items[0].uuid, carrier.uuid);
     assert.equal(carrierPage.meta.limit, 10);
+    const carrierSettings = await fulfillmentHttp(
+      "GET",
+      `/shops/${shopUuid}/carrier-settings?limit=1`,
+    );
+    assert.equal(carrierSettings.items[0].carrier.uuid, carrier.uuid);
+    assert.equal(carrierSettings.items[0].setting, null);
+    const assignment = await fulfillmentHttp(
+      "PUT",
+      `/shops/${shopUuid}/carriers/${carrier.uuid}`,
+      { commandId: randomUUID(), expectedVersion: "0", enabled: true },
+    );
+    const carrierSetting = await fulfillmentHttp(
+      "GET",
+      `/shops/${shopUuid}/carrier-settings/${carrier.uuid}`,
+    );
+    assert.equal(carrierSetting.setting.uuid, assignment.uuid);
+    assert.equal(carrierSetting.setting.shopUuid, shopUuid);
     const methodList = await fulfillmentHttp("GET", "/methods");
     assert.equal(methodList.length, 2);
     const pointPage = await fulfillmentHttp(
@@ -423,6 +440,8 @@ async function main() {
       `/shops/${shopUuid}/pickup-points?limit=10`,
     );
     assert.equal(pointPage.items[0].uuid, point.uuid);
+    assert.equal(pointPage.items[0].address.uuid, a.uuid);
+    assert.equal(pointPage.items[0].address.present, true);
     const options = await fulfillmentHttp("GET", `/shops/${shopUuid}/options`);
     assert.equal(options[0].methodCode, "pickup");
 
@@ -469,6 +488,12 @@ async function main() {
       [a.uuid],
     );
     assert.equal(retired.present, false);
+    const retiredPoint = await fulfillmentHttp(
+      "GET",
+      `/shops/${shopUuid}/pickup-points/${point.uuid}`,
+    );
+    assert.equal(retiredPoint.address.uuid, a.uuid);
+    assert.equal(retiredPoint.address.present, false);
     assert.equal(
       (
         await fulfillment.db.query(
