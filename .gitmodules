@@ -74,3 +74,7 @@
 	path = backend/service/sellgar.otp.service
 	url = git@github.com:sellgar/sellgar.otp.service.git
 	branch = development
+[submodule "backend/service/sellgar.fulfillment.service"]
+	path = backend/service/sellgar.fulfillment.service
+	url = git@github.com:sellgar/sellgar.fulfillment.service.git
+	branch = development

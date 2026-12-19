@@ -9,6 +9,9 @@ const { tmpdir } = require("node:os");
 const { resolve, join } = require("node:path");
 
 const workspace = resolve(__dirname, "../..");
+const services = process.argv.length > 2 ? process.argv.slice(2) : ["order", "payment"];
+assert(services.every((name) => ["order", "payment", "fulfillment"].includes(name)));
+assert.equal(new Set(services).size, services.length);
 const prefix = `sellgar-checkout-image-${randomBytes(6).toString("hex")}`;
 const directory = mkdtempSync(join(tmpdir(), `${prefix}-`));
 const password = randomBytes(32).toString("hex");
@@ -116,7 +119,7 @@ async function main() {
     "RabbitMQ",
   );
 
-  for (const service of ["order", "payment"]) {
+  for (const service of services) {
     docker(
       [
         "exec",
@@ -155,6 +158,7 @@ async function main() {
       AMQP_HOSTNAME: rabbit,
       AMQP_USERNAME: "smoke",
       AMQP_PASSWORD: password,
+      PAGINATION_TOKEN_SECRET: randomBytes(48).toString("hex"),
     });
     const runtime = [
       "--read-only",
@@ -207,14 +211,14 @@ async function main() {
   }
 
   docker(["stop", "--time", "10", rabbit]);
-  for (const service of ["order", "payment"]) {
+  for (const service of services) {
     await until(
       () => status(`${prefix}-${service}`),
       (value) => value === 503,
       `${service} readiness after broker shutdown`,
     );
   }
-  console.log("PASS: broker disconnect makes Order and Payment unready (503)");
+  console.log(`PASS: broker disconnect makes ${services.join(", ")} unready (503)`);
 }
 
 main()

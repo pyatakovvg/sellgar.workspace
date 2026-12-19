@@ -242,6 +242,49 @@ Shop владеет магазинами, контактами, адресами
 `GET /health` на PORT (default 8080) проверяет PostgreSQL и RMQ consumer.
 В Kubernetes внешний Ingress не создаётся.
 
+Проверка UUID адресов в отдельной случайной схеме из `code/`:
+
+```bash
+SHOP_TEST_ENV_FILE=../../sellgar.cart.service/code/.env yarn test --config test/jest-integration.json --runInBand
+```
+
+После сборок Shop, Fulfillment и Admin Gateway из workspace root:
+
+```bash
+node agent/scripts/smoke-shop-address-identity.cjs
+```
+
+Проверка использует свои схемы и RabbitMQ exchange/queues, затем удаляет их. Рабочие данные
+не изменяются. Альтернативный env-файл подключения — `SHOP_TEST_ENV_FILE`.
+
+### Fulfillment Service
+
+Рабочая директория: `backend/service/sellgar.fulfillment.service/code`.
+
+```bash
+node .yarn/releases/yarn-4.18.0.cjs build
+node .yarn/releases/yarn-4.18.0.cjs test --runInBand
+FULFILLMENT_TEST_ENV_FILE=../../sellgar.cart.service/code/.env node .yarn/releases/yarn-4.18.0.cjs test:integration
+node .yarn/releases/yarn-4.18.0.cjs format:check
+```
+
+Реализованы справочники, настройки магазинов и проекция Shop. HTTP `/health`
+проверяет PostgreSQL и command/event consumers; публичного Ingress у сервиса нет.
+Административный HTTP-контракт — `/v1/fulfillment` в Admin Gateway; отдельный
+экран справочников и исполнение заказа пока отсутствуют.
+
+Из корня сервиса собираются Docker targets `tests`, `application`, `migration`.
+После сборки `sellgar-fulfillment-deploy:application` и `:migration` из workspace root:
+
+```bash
+node agent/scripts/smoke-checkout-images.cjs fulfillment
+node agent/scripts/smoke-shop-address-identity.cjs
+```
+
+Первый smoke использует приватную Docker-сеть и новые контейнеры без рабочих volumes;
+второй — свои PostgreSQL-схемы и RabbitMQ queues. Dev-доставка и фактический результат:
+`infrastructure/sellgar.infrastructure/docs/fulfillment-service.md`.
+
 ### File Service
 
 Рабочая директория:

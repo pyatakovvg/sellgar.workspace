@@ -18,6 +18,7 @@ REPOS=(
   "sellgar.store.service"
   "sellgar.cart.service"
   "sellgar.order.service"
+  "sellgar.fulfillment.service"
   "sellgar.payment.service"
   "sellgar.shop.service"
   "sellgar.file.service"
@@ -43,6 +44,7 @@ CLONE_REPOS=(
   "sellgar.store.service"
   "sellgar.cart.service"
   "sellgar.order.service"
+  "sellgar.fulfillment.service"
   "sellgar.payment.service"
   "sellgar.shop.service"
   "sellgar.file.service"
@@ -95,6 +97,9 @@ repo_dir() {
       ;;
     sellgar.order.service)
       printf '%s\n' "$WORKSPACE_DIR/backend/service/sellgar.order.service"
+      ;;
+    sellgar.fulfillment.service)
+      printf '%s\n' "$WORKSPACE_DIR/backend/service/sellgar.fulfillment.service"
       ;;
     sellgar.payment.service)
       printf '%s\n' "$WORKSPACE_DIR/backend/service/sellgar.payment.service"

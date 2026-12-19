@@ -35,6 +35,7 @@
 | RFC конструктора товаров, примитивы и детализация учета | [rfc-product-constructor.md](rfc-product-constructor.md) | принятые решения и открытые вопросы RFC |
 | RFC корзины, оформления заказа и платежей без Billing | [rfc-commerce-checkout-payments.md](rfc-commerce-checkout-payments.md) | границы сервисов, операции, статистика и открытые решения |
 | История заказов покупателя, самовывоз и отправка | [rfc-order-customer-journey.md](rfc-order-customer-journey.md) | предложение путей, мировая практика и правовые ограничения РФ; не утверждённый контракт |
+| Fulfillment: разработка исполнения заказов | [rfc-fulfillment-service.md](rfc-fulfillment-service.md) | согласованные границы, настройки магазинов, конфиденциальность, проекции и вопросы до переработки текущего процесса |
 | Общая курсорная пагинация и списочные контракты | [cursor-pagination.md](cursor-pagination.md) | @sellgar/pagination, владельцы API, gateway и consumers |
 | Общая гостевая сессия, жизненный цикл Identity и bootstrap витрины | [guest-sessions.md](guest-sessions.md) | проверки Identity/Client/Socket, браузер витрины и изолированный smoke |
 | Client Cart, приватная доставка Socket и проверка связки шлюзов | [cart-gateway-integration.md](cart-gateway-integration.md) | README затронутых gateway/Identity и полный изолированный smoke |
@@ -49,6 +50,8 @@
 | Store service | `backend/service/sellgar.store.service/AGENTS.md` | sellable product design/build |
 | Cart service | `backend/service/sellgar.cart.service/AGENTS.md` | build, PostgreSQL integration и изолированный RMQ smoke |
 | Order service | `backend/service/sellgar.order.service/AGENTS.md` | build, unit/integration, `smoke-order-checkout.cjs`; тестовый Payment, публичный Client gateway и экраны Cart/Checkout/Order; банковского провайдера нет |
+| Fulfillment service | `backend/service/sellgar.fulfillment.service/AGENTS.md` | catalog foundation, Shop projections, PostgreSQL integration, HTTP/RMQ smoke и production-image smoke; execution Order/Store ещё не подключён |
+| Деплой Fulfillment | `infrastructure/sellgar.infrastructure/docs/fulfillment-service.md` | подготовка CNPG/Secrets, существующий runner, CI и фактическое состояние dev rollout |
 | Payment service | `backend/service/sellgar.payment.service/AGENTS.md` | тестовая интеграция; build, unit/integration и сквозной smoke Order; банковского провайдера нет |
 | Деплой Order/Payment | `infrastructure/sellgar.infrastructure/docs/checkout-services.md` | первый dev rollout проверен: CI, миграции, digest, health и RMQ; локальные Docker-проверки — `smoke-checkout-images.cjs` |
 | Shop service | `backend/service/sellgar.shop.service/AGENTS.md` | shop/channel design/build |
@@ -73,6 +76,7 @@ Backend:
 - `backend/service/sellgar.store.service/AGENTS.md`
 - `backend/service/sellgar.cart.service/AGENTS.md`
 - `backend/service/sellgar.order.service/AGENTS.md`
+- `backend/service/sellgar.fulfillment.service/AGENTS.md`
 - `backend/service/sellgar.payment.service/AGENTS.md`
 - `backend/service/sellgar.shop.service/AGENTS.md`
 - `backend/service/sellgar.file.service/AGENTS.md`
