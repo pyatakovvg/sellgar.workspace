@@ -231,10 +231,6 @@ async function main() {
             .ShopController,
           load(
             "gateway",
-            "api/fulfillment_srv/v1/presentation/catalog.controller",
-          ).CatalogController,
-          load(
-            "gateway",
             "api/fulfillment_srv/v1/presentation/pickup-point.controller",
           ).PickupPointController,
           load(
@@ -363,16 +359,9 @@ async function main() {
       201,
     );
     assert.equal(replay.uuid, point.uuid);
-    const method = await fulfillmentHttp(
-      "POST",
-      "/methods",
-      {
-        commandId: randomUUID(),
-        name: "Выдача по договорённости",
-        enabled: true,
-      },
-      201,
-    );
+    await fulfillmentHttp("GET", "/methods", undefined, 404);
+    await fulfillmentHttp("POST", "/methods", {commandId: randomUUID(), name: "Other", enabled: true}, 404);
+    const method = { code: "pickup", name: "Самовывоз" };
     const secondShop = await http(
       "POST",
       "",
@@ -390,10 +379,7 @@ async function main() {
     for (const id of [shopUuid, secondShop.uuid]) {
       const input = {
         commandId: randomUUID(),
-        methods:
-          id === shopUuid
-            ? [{ methodCode: method.code, expectedVersion: "0", enabled: true }]
-            : [],
+        methods: [{ methodCode: method.code, expectedVersion: "0", enabled: true }],
         pickupPoints: [
           { pickupPointUuid: point.uuid, expectedVersion: "0", enabled: true },
         ],
@@ -429,8 +415,8 @@ async function main() {
     const pointPage = await fulfillmentHttp("GET", "/pickup-points?limit=10");
     assert.equal(pointPage.items[0].address, "Собственный адрес ПВЗ");
     assert.equal(
-      (await fulfillmentHttp("GET", "/methods?limit=10")).items.length,
-      3,
+      (await fulfillmentHttp("GET", `/shops/${shopUuid}/method-settings?limit=10`)).items.length,
+      2,
     );
     const settings = await fulfillmentHttp(
       "GET",
@@ -529,7 +515,7 @@ async function main() {
       "Outbox drain",
     );
     console.log(
-      "PASS: atomic selection save/replay HTTP/RMQ; independent receiving catalogs; freely created method; shared point at two shops; isolated assignment disable; Shop address changes do not affect points; removed carrier routes/tables; Shop outbox → RMQ projection.",
+      "PASS: atomic selection save/replay HTTP/RMQ; two fixed receiving methods; removed method CRUD; shared point at two shops; isolated assignment disable; Shop address changes do not affect points; removed carrier routes/tables; Shop outbox → RMQ projection.",
     );
   } finally {
     for (const relay of relays.reverse()) await relay.onModuleDestroy();
