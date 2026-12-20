@@ -344,7 +344,6 @@ async function main() {
       commandId: pointCommandId,
       name: "Общий ПВЗ",
       address: "Собственный адрес ПВЗ",
-      enabled: true,
     };
     const point = await fulfillmentHttp(
       "POST",
@@ -352,6 +351,7 @@ async function main() {
       pointInput,
       201,
     );
+    assert.equal(Object.hasOwn(point, "enabled"), false);
     const replay = await fulfillmentHttp(
       "POST",
       "/pickup-points",
