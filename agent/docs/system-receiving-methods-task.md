@@ -66,3 +66,11 @@
 - Admin Gateway: TypeScript/build и 17 HTTP tests; устаревшее поле не передаётся сервису. Admin frontend: typecheck/build, целевой lint, 18 tests в трёх наборах. Поле формы и колонка статуса удалены.
 - Оба сквозных scripts прошли с реальными HTTP/RMQ/PostgreSQL и очисткой собственных ресурсов: пять buyer-конфигураций в receiving adapter; shared point у двух магазинов, пакетное сохранение/повтор и независимость адресов Shop. Авторизация не подменяется в общем gateway; adapter harness сам по себе её не проверяет.
 - Опубликовано в development: Fulfillment `a7a63c0`, Admin Gateway `2847a9a`, Admin UI `dc2fdc5f`. Предыдущие локальные Desktop Radio/validation изменения пока не опубликованы.
+
+### Dev-проверка после миграции
+
+- Fulfillment `a7a63c0` и Admin Gateway `2847a9a`: CI success, фактические deployment annotations совпали, ready/updated 1/1. Миграция `ShopPickupAvailability1797790000000` записана в dev БД, колонка `pickup_point.enabled` отсутствует.
+- Read-only SQL: точка `01e70935-d382-4c7c-b386-988f086bcafd` сохранилась с версией 3, её подключение к магазину `9b17e18c-913c-4fea-b311-e63bda0f3790` — enabled=true, версия 1; pickup включён. Дополнительных изменений общих настроек не выполнялось.
+- Browser `localhost:3100/checkout/1TGP-S41B`: после reload вместо сообщения о недоступном получении показана Radio «Самовывоз»; выбор открывает список, существующий подключённый ПВЗ выбирается, видны адрес и инструкция. Подтверждение заказа/оплата не выполнялись. Сохранение receiving в Order остаётся вне scope.
+- Локальные watcher Admin/Storefront оставлены работать. После смены pod восстановлен Admin Gateway port-forward 4021; `localhost:3000/api/admin/health` отвечает 200. Форму локальной Admin в browser повторно не открывали из-за ранее установленного ограничения; удаление поля проверено исходным кодом, тестами и сборкой.
+- Admin UI `dc2fdc5f`: фактическая dev revision совпала, ready/updated 1/1; UI-изменения доставлены вместе с новым контрактом.
