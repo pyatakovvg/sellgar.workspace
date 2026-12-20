@@ -373,11 +373,6 @@ async function main() {
       },
       201,
     );
-    await fulfillmentHttp("PUT", `/shops/${shopUuid}/options/${method.code}`, {
-      commandId: randomUUID(),
-      expectedVersion: "0",
-      enabled: true,
-    });
     const secondShop = await http(
       "POST",
       "",
@@ -393,11 +388,26 @@ async function main() {
       "Second shop projection",
     );
     for (const id of [shopUuid, secondShop.uuid]) {
-      await fulfillmentHttp("PUT", `/shops/${id}/pickup-points/${point.uuid}`, {
+      const input = {
         commandId: randomUUID(),
-        expectedVersion: "0",
-        enabled: true,
-      });
+        methods:
+          id === shopUuid
+            ? [{ methodCode: method.code, expectedVersion: "0", enabled: true }]
+            : [],
+        pickupPoints: [
+          { pickupPointUuid: point.uuid, expectedVersion: "0", enabled: true },
+        ],
+      };
+      const savedSettings = await fulfillmentHttp(
+        "PUT",
+        `/shops/${id}/settings`,
+        input,
+      );
+      assert.equal(savedSettings.pickupPoints[0].pickupPointUuid, point.uuid);
+      assert.deepEqual(
+        await fulfillmentHttp("PUT", `/shops/${id}/settings`, input),
+        savedSettings,
+      );
       assert.equal(
         (
           await rpc("fulfillment.pickupPoint.available", {
@@ -519,7 +529,7 @@ async function main() {
       "Outbox drain",
     );
     console.log(
-      "PASS: independent receiving catalogs HTTP/RMQ; freely created method; shared point at two shops; isolated assignment disable; Shop address changes do not affect points; removed carrier routes/tables; Shop outbox → RMQ projection.",
+      "PASS: atomic selection save/replay HTTP/RMQ; independent receiving catalogs; freely created method; shared point at two shops; isolated assignment disable; Shop address changes do not affect points; removed carrier routes/tables; Shop outbox → RMQ projection.",
     );
   } finally {
     for (const relay of relays.reverse()) await relay.onModuleDestroy();
