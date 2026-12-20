@@ -360,7 +360,12 @@ async function main() {
     );
     assert.equal(replay.uuid, point.uuid);
     await fulfillmentHttp("GET", "/methods", undefined, 404);
-    await fulfillmentHttp("POST", "/methods", {commandId: randomUUID(), name: "Other", enabled: true}, 404);
+    await fulfillmentHttp(
+      "POST",
+      "/methods",
+      { commandId: randomUUID(), name: "Other", enabled: true },
+      404,
+    );
     const method = { code: "pickup", name: "Самовывоз" };
     const secondShop = await http(
       "POST",
@@ -379,7 +384,9 @@ async function main() {
     for (const id of [shopUuid, secondShop.uuid]) {
       const input = {
         commandId: randomUUID(),
-        methods: [{ methodCode: method.code, expectedVersion: "0", enabled: true }],
+        methods: [
+          { methodCode: method.code, expectedVersion: "0", enabled: true },
+        ],
         pickupPoints: [
           { pickupPointUuid: point.uuid, expectedVersion: "0", enabled: true },
         ],
@@ -415,7 +422,12 @@ async function main() {
     const pointPage = await fulfillmentHttp("GET", "/pickup-points?limit=10");
     assert.equal(pointPage.items[0].address, "Собственный адрес ПВЗ");
     assert.equal(
-      (await fulfillmentHttp("GET", `/shops/${shopUuid}/method-settings?limit=10`)).items.length,
+      (
+        await fulfillmentHttp(
+          "GET",
+          `/shops/${shopUuid}/method-settings?limit=10`,
+        )
+      ).items.length,
       2,
     );
     const settings = await fulfillmentHttp(
