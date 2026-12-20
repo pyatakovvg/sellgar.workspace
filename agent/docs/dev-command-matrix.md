@@ -271,7 +271,8 @@ node .yarn/releases/yarn-4.18.0.cjs format:check
 Реализованы справочники, настройки магазинов и проекция Shop. HTTP `/health`
 проверяет PostgreSQL и command/event consumers; публичного Ingress у сервиса нет.
 Административный HTTP-контракт — `/v1/fulfillment` в Admin Gateway; отдельный
-экран справочников и исполнение заказа пока отсутствуют.
+справочники способов/ПВЗ и подключения магазина доступны в Admin UI; исполнение
+и подключение checkout к этим справочникам остаются отдельной незавершённой частью.
 
 Из корня сервиса собираются Docker targets `tests`, `application`, `migration`.
 После сборки `sellgar-fulfillment-deploy:application` и `:migration` из workspace root:
@@ -338,6 +339,28 @@ yarn dev:admin_ui
 ```
 
 Ожидаемый локальный URL: `http://localhost:3000`.
+
+Для локального UI с backend тестовой ВМ используйте существующий доступ из `local-k3s.md`.
+В отдельном процессе (переменная VM_STATE задаётся локальным контрактом ВМ):
+
+```bash
+"$VM_STATE/bin/kubectl" --kubeconfig "$VM_STATE/kubeconfig" -n sellgar-dev port-forward --address 127.0.0.1 service/admin-gateway 4021:8080
+```
+
+Из Yarn root админки:
+
+```bash
+ADMIN_GATEWAY_URL=http://127.0.0.1:4021 \
+ADMIN_SOCKET_GATEWAY_TARGET=https://dev.sellgar.ru \
+ADMIN_CDN_IMAGES_URL=https://cdn.dev.sellgar.ru/images \
+yarn dev:admin_ui
+```
+
+Vite применяет socket/CDN overrides только в serve и проксирует WebSocket через
+тот же origin. Production ConfigMap не меняется, TLS не отключается.
+У localhost отдельная браузерная сессия. После rollout gateway port-forward
+может завершиться из-за смены pod: сначала проверьте процесс, затем перезапустите
+его и убедитесь в 200 на `/api/admin/health` локального UI.
 
 ### UI Kit
 

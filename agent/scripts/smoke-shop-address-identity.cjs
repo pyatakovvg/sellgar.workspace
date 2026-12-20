@@ -235,12 +235,16 @@ async function main() {
           ).CatalogController,
           load(
             "gateway",
-            "api/fulfillment_srv/v1/presentation/carrier-pickup-point.controller",
-          ).CarrierPickupPointController,
+            "api/fulfillment_srv/v1/presentation/pickup-point.controller",
+          ).PickupPointController,
           load(
             "gateway",
             "api/fulfillment_srv/v1/presentation/shop-settings.controller",
           ).ShopSettingsController,
+          load(
+            "gateway",
+            "api/fulfillment_srv/v1/presentation/shop-summary.controller",
+          ).ShopSummaryController,
         ],
         providers: [
           {
@@ -339,111 +343,103 @@ async function main() {
     await projected(saved.version);
     const fulfillmentHttp = (method, path, body, expected) =>
       http(method, path, body, expected, `${gatewayUrl}/v1/fulfillment`);
+    const pointCommandId = randomUUID();
+    const pointInput = {
+      commandId: pointCommandId,
+      name: "Общий ПВЗ",
+      address: "Собственный адрес ПВЗ",
+      enabled: true,
+    };
     const point = await fulfillmentHttp(
       "POST",
-      `/shops/${shopUuid}/pickup-points`,
+      "/pickup-points",
+      pointInput,
+      201,
+    );
+    const replay = await fulfillmentHttp(
+      "POST",
+      "/pickup-points",
+      { ...pointInput, commandId: pointCommandId.toUpperCase() },
+      201,
+    );
+    assert.equal(replay.uuid, point.uuid);
+    const method = await fulfillmentHttp(
+      "POST",
+      "/methods",
       {
         commandId: randomUUID(),
-        addressUuid: a.uuid,
-        name: "Пункт магазина",
+        name: "Выдача по договорённости",
         enabled: true,
       },
       201,
     );
-    await fulfillmentHttp("PUT", `/shops/${shopUuid}/options/pickup`, {
+    await fulfillmentHttp("PUT", `/shops/${shopUuid}/options/${method.code}`, {
       commandId: randomUUID(),
       expectedVersion: "0",
-      name: "Самовывоз",
       enabled: true,
-      sortOrder: 0,
     });
-
-    const carrierCommandId = randomUUID();
-    const carrier = await fulfillmentHttp(
+    const secondShop = await http(
       "POST",
-      "/carriers",
-      {
-        commandId: carrierCommandId,
-        code: "post",
-        name: "Почта",
-        enabled: true,
-      },
+      "",
+      { name: "Второй магазин", addresses: [] },
       201,
     );
-    const replayedCarrier = await fulfillmentHttp(
-      "POST",
-      "/carriers",
-      {
-        commandId: carrierCommandId.toUpperCase(),
-        code: "post",
-        name: "Почта",
-        enabled: true,
-      },
-      201,
+    await until(
+      () =>
+        fulfillment.db.query("SELECT uuid FROM shop_projection WHERE uuid=$1", [
+          secondShop.uuid,
+        ]),
+      (rows) => rows.length === 1,
+      "Second shop projection",
     );
-    assert.equal(replayedCarrier.uuid, carrier.uuid);
-    await fulfillmentHttp(
-      "POST",
-      `/carriers/${carrier.uuid}/pickup-points`,
-      {
+    for (const id of [shopUuid, secondShop.uuid]) {
+      await fulfillmentHttp("PUT", `/shops/${id}/pickup-points/${point.uuid}`, {
         commandId: randomUUID(),
-        code: "PVZ-1",
-        name: "ПВЗ",
-        address: "Москва",
+        expectedVersion: "0",
         enabled: true,
-      },
-      201,
+      });
+      assert.equal(
+        (
+          await rpc("fulfillment.pickupPoint.available", {
+            shopUuid: id,
+            limit: 50,
+          })
+        ).items[0].uuid,
+        point.uuid,
+      );
+    }
+    const summaries = await fulfillmentHttp(
+      "GET",
+      `/shop-summaries?shopUuids=${shopUuid},${secondShop.uuid}`,
     );
+    assert.equal(summaries.length, 2);
+    assert.ok(
+      summaries.every((summary) => summary.ready && summary.pointCount === 1),
+    );
+    const pointPage = await fulfillmentHttp("GET", "/pickup-points?limit=10");
+    assert.equal(pointPage.items[0].address, "Собственный адрес ПВЗ");
     assert.equal(
-      (await fulfillmentHttp("GET", `/carriers/${carrier.uuid}`)).uuid,
-      carrier.uuid,
+      (await fulfillmentHttp("GET", "/methods?limit=10")).items.length,
+      3,
     );
-    assert.equal(
-      (
-        await fulfillmentHttp(
-          "GET",
-          `/shops/${shopUuid}/pickup-points/${point.uuid}`,
-        )
-      ).uuid,
-      point.uuid,
+    const settings = await fulfillmentHttp(
+      "GET",
+      `/shops/${shopUuid}/pickup-point-settings?limit=10`,
     );
+    assert.equal(settings.items[0].point.uuid, point.uuid);
+    assert.equal(settings.items[0].setting.enabled, true);
+    const options = await rpc("fulfillment.receivingOptions.get", {
+      shopUuid,
+      limit: 50,
+    });
+    assert.equal(options.items[0].name, method.name);
+    await fulfillmentHttp("GET", "/carriers", undefined, 404);
     await fulfillmentHttp(
       "GET",
-      `/shops/${randomUUID()}/pickup-points/${point.uuid}`,
+      `/shops/${shopUuid}/addresses`,
       undefined,
       404,
     );
-    const carrierPage = await fulfillmentHttp("GET", "/carriers?limit=10");
-    assert.equal(carrierPage.items[0].uuid, carrier.uuid);
-    assert.equal(carrierPage.meta.limit, 10);
-    const carrierSettings = await fulfillmentHttp(
-      "GET",
-      `/shops/${shopUuid}/carrier-settings?limit=1`,
-    );
-    assert.equal(carrierSettings.items[0].carrier.uuid, carrier.uuid);
-    assert.equal(carrierSettings.items[0].setting, null);
-    const assignment = await fulfillmentHttp(
-      "PUT",
-      `/shops/${shopUuid}/carriers/${carrier.uuid}`,
-      { commandId: randomUUID(), expectedVersion: "0", enabled: true },
-    );
-    const carrierSetting = await fulfillmentHttp(
-      "GET",
-      `/shops/${shopUuid}/carrier-settings/${carrier.uuid}`,
-    );
-    assert.equal(carrierSetting.setting.uuid, assignment.uuid);
-    assert.equal(carrierSetting.setting.shopUuid, shopUuid);
-    const methodList = await fulfillmentHttp("GET", "/methods");
-    assert.equal(methodList.length, 2);
-    const pointPage = await fulfillmentHttp(
-      "GET",
-      `/shops/${shopUuid}/pickup-points?limit=10`,
-    );
-    assert.equal(pointPage.items[0].uuid, point.uuid);
-    assert.equal(pointPage.items[0].address.uuid, a.uuid);
-    assert.equal(pointPage.items[0].address.present, true);
-    const options = await fulfillmentHttp("GET", `/shops/${shopUuid}/options`);
-    assert.equal(options[0].methodCode, "pickup");
 
     saved = await http("PATCH", `/${shopUuid}`, {
       version: saved.version,
@@ -463,7 +459,7 @@ async function main() {
       limit: 50,
     });
     assert.equal(available.items[0].uuid, point.uuid);
-    assert.equal(available.items[0].address, "Изменённый первый адрес");
+    assert.equal(available.items[0].address, "Собственный адрес ПВЗ");
     const beforeRejected = saved;
     await http(
       "PATCH",
@@ -480,29 +476,32 @@ async function main() {
     await projected(saved.version);
     assert.equal(
       (await rpc("fulfillment.pickupPoint.available", { shopUuid, limit: 50 }))
+        .items[0].address,
+      "Собственный адрес ПВЗ",
+    );
+    await fulfillmentHttp(
+      "PUT",
+      `/shops/${shopUuid}/pickup-points/${point.uuid}`,
+      { commandId: randomUUID(), expectedVersion: "1", enabled: false },
+    );
+    assert.equal(
+      (await rpc("fulfillment.pickupPoint.available", { shopUuid, limit: 50 }))
         .items.length,
       0,
     );
-    const [retired] = await fulfillment.db.query(
-      "SELECT present FROM shop_address_projection WHERE uuid=$1",
-      [a.uuid],
-    );
-    assert.equal(retired.present, false);
-    const retiredPoint = await fulfillmentHttp(
-      "GET",
-      `/shops/${shopUuid}/pickup-points/${point.uuid}`,
-    );
-    assert.equal(retiredPoint.address.uuid, a.uuid);
-    assert.equal(retiredPoint.address.present, false);
     assert.equal(
       (
-        await fulfillment.db.query(
-          "SELECT address_uuid FROM pickup_point WHERE uuid=$1",
-          [point.uuid],
-        )
-      )[0].address_uuid,
-      a.uuid,
+        await rpc("fulfillment.pickupPoint.available", {
+          shopUuid: secondShop.uuid,
+          limit: 50,
+        })
+      ).items.length,
+      1,
     );
+    const [tables] = await fulfillment.db.query(
+      "SELECT count(*)::int AS count FROM pg_tables WHERE schemaname=current_schema() AND tablename IN ('carrier','shop_carrier','carrier_pickup_point','shop_address_projection')",
+    );
+    assert.equal(tables.count, 0);
     assert.equal(
       (
         await fulfillment.db.query(
@@ -520,7 +519,7 @@ async function main() {
       "Outbox drain",
     );
     console.log(
-      "PASS: Admin Fulfillment catalog HTTP/RMQ and HTTP Shop → transactional outbox → RMQ Fulfillment; UUID survives edits/reorder; deleted address is retired and existing point FK remains valid.",
+      "PASS: independent receiving catalogs HTTP/RMQ; freely created method; shared point at two shops; isolated assignment disable; Shop address changes do not affect points; removed carrier routes/tables; Shop outbox → RMQ projection.",
     );
   } finally {
     for (const relay of relays.reverse()) await relay.onModuleDestroy();
