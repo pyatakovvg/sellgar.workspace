@@ -362,6 +362,31 @@ Vite применяет socket/CDN overrides только в serve и прокс
 может завершиться из-за смены pod: сначала проверьте процесс, затем перезапустите
 его и убедитесь в 200 на `/api/admin/health` локального UI.
 
+Для продолжительной локальной работы watcher можно держать в transient user service,
+чтобы его жизненный цикл не зависел от терминальной сессии агента. Сначала проверьте
+`systemctl --user status sellgar-admin-ui-dev.service` и health: не запускайте второй
+watcher на занятом порту. В текущем окружении уже установленный
+`sellgar-admin-gateway-tunnel.service` использует **4020**, отдельный ручной туннель
+выше — **4021**; выбирайте реально проверенный endpoint.
+
+Из корня workspace (для существующего туннеля 4020):
+
+```bash
+systemd-run --user --collect --unit=sellgar-admin-ui-dev \
+  --description='Sellgar local Admin UI watcher' \
+  --working-directory="$PWD/frontend/sellgar.ui.admin/code" \
+  --property=Restart=on-failure --property=RestartSec=3s \
+  --setenv=ADMIN_GATEWAY_URL=http://127.0.0.1:4020 \
+  --setenv=ADMIN_SOCKET_GATEWAY_TARGET=https://dev.sellgar.ru \
+  --setenv=ADMIN_CDN_IMAGES_URL=https://cdn.dev.sellgar.ru/images \
+  /usr/bin/yarn dev:admin_ui
+```
+
+Readiness: `/shops`, `/@vite/client`, `/api/admin/health` на localhost:3000 — 200.
+Логи: `journalctl --user -u sellgar-admin-ui-dev.service`.
+Явная остановка по запросу пользователя: `systemctl --user stop sellgar-admin-ui-dev.service`.
+Это transient service текущей пользовательской сессии, не новый boot-autostart.
+
 ### UI Kit
 
 Рабочая директория:
@@ -385,6 +410,29 @@ cd frontend/sellgar.ui.desktop/code
 ```
 
 Команды зависят от package scripts. Перед запуском проверь локальный `package.json`.
+
+Для витрины с реальными сервисами dev VM используется штатный tunnel Client gateway
+на 4030 из `sellgar-dev-tunnels.target`:
+
+```bash
+CLIENT_GATEWAY_URL=http://127.0.0.1:4030 \
+PUBLIC_CLIENT_GATEWAY_URL=http://localhost:4030 \
+PUBLIC_SOCKET_GATEWAY_URL=https://dev.sellgar.ru \
+PUBLIC_CDN_IMAGES_URL=https://cdn.dev.sellgar.ru/images \
+yarn dev:desktop_ui
+```
+
+Dev Gateway разрешает точный CORS origin `http://localhost:3100` с credentials;
+secure cookies и проверка сессии сохраняются. Readiness: localhost:3100/cart
+для авторизованного покупателя, новый `image` relation и загрузка фото с CDN.
+
+В работающем запуске 2026-12-21 сохранён порт API 4031, чтобы оставить Next
+на 3100 без перезапуска. `sellgar-storefront-client-tunnel.service` — user transient
+unit с Restart=always, выполняющий обычный kubectl port-forward
+service/client-gateway `4031:8080`. `CLIENT_GATEWAY_URL` и публичный URL у этого
+процесса указывают на 4031. Отдельный локальный HTTP bootstrap Gateway удалён.
+Перед запуском изолированного checkout smoke с `--browser` учитывай, что он
+тоже использует 4031; не останавливай действующий пользовательский процесс вслепую.
 
 ## Mobile Shop
 
