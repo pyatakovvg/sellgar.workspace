@@ -134,3 +134,11 @@ revisions и image digests проверены в готовых deployments. В�
 Сняты legacy file.updated.v1 bindings Store/Cart и пять пустых очередей Media/File/
 Product File-events; удаление очередей защищено --if-empty и --if-unused. Посторонние
 очереди и сообщения не очищались. Immutable Order trigger после миграции активен.
+
+
+Финальная проверка также выявила старый дефект Admin Service Worker: CacheFirst
+принимал opaque CDN responses (status 0), сохраняя неудачные загрузки во время
+остановки origin. Default image matcher ограничен sameOrigin и status 200;
+CDN использует обычный HTTP cache и больше не читает прежние opaque записи SW.
+Добавлены 3 регрессионных теста; пройдены 42 unit-теста фичи, 5 Vite/Workbox
+integration и typecheck. Исправление доставляется обычным Admin UI CI/CD.
