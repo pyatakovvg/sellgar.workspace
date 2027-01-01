@@ -121,3 +121,16 @@ manifests файлов и брендов переданы Jobs через Secret
 Media выведен через Helm в replicas=0 с отключённым ingress; бакет/PVC сохранены.
 Единый File принимает только CDN paths /images и /files. Доставка приложений
 выполняется обычными GitHub Actions с проверкой readiness и image/source revision.
+
+
+Приёмка dev-перехода завершена: все девять CI/CD runs имеют Success; новые source
+revisions и image digests проверены в готовых deployments. Все 57 ready-файлов
+(55 сохранённых и 2 тестовые UI-загрузки) читаются по UUID и /files/storage_key.
+Через внутренний браузер вариант Gazelle изменён с 2 до 4 изображений; после
+сохранения по 4 записи подтверждены в Product, Store и Cart. Миниатюра 4 открывается,
+клик по изображению карточки переводит в товар. Консоль витрины без ошибок.
+При остановленном Product каталог вернул 16 предложений, карточка сохранила
+изображения, бренд, описание и характеристики; Product восстановлен и готов.
+Сняты legacy file.updated.v1 bindings Store/Cart и пять пустых очередей Media/File/
+Product File-events; удаление очередей защищено --if-empty и --if-unused. Посторонние
+очереди и сообщения не очищались. Immutable Order trigger после миграции активен.
