@@ -118,7 +118,9 @@ https://dev.sellgar.ru; CDN — https://cdn.dev.sellgar.ru.
 `~/.local/share/sellgar/backups/dev-unified-file-cutover-<timestamp>/`. Миграционные
 manifests файлов и брендов переданы Jobs через Secrets; runtime их не получает.
 Все пять миграций успешно прошли на dev и предварительно на восстановленных копиях.
-Media выведен через Helm в replicas=0 с отключённым ingress; бакет/PVC сохранены.
+После проверки перехода Media удалён из workspace и dev Helm; его Deployment,
+Service и оставшиеся ConfigMap удалены. Бакет, PVC, SeaweedFS и S3 credentials
+сохранены и используются единым File. История Media остаётся в Git.
 Единый File принимает только CDN paths /images и /files. Доставка приложений
 выполняется обычными GitHub Actions с проверкой readiness и image/source revision.
 

@@ -22,7 +22,6 @@ REPOS=(
   "sellgar.payment.service"
   "sellgar.shop.service"
   "sellgar.file.service"
-  "sellgar.media.service"
   "sellgar.ui.admin"
   "sellgar.kit.ui"
   "sellgar.ui.desktop"
@@ -48,7 +47,6 @@ CLONE_REPOS=(
   "sellgar.payment.service"
   "sellgar.shop.service"
   "sellgar.file.service"
-  "sellgar.media.service"
   "sellgar.ui.admin"
   "sellgar.kit.ui"
   "sellgar.ui.desktop"
@@ -109,9 +107,6 @@ repo_dir() {
       ;;
     sellgar.file.service)
       printf '%s\n' "$WORKSPACE_DIR/backend/service/sellgar.file.service"
-      ;;
-    sellgar.media.service)
-      printf '%s\n' "$WORKSPACE_DIR/backend/service/sellgar.media.service"
       ;;
     sellgar.ui.admin)
       printf '%s\n' "$WORKSPACE_DIR/frontend/sellgar.ui.admin"

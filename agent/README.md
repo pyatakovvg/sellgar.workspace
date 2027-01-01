@@ -11,8 +11,7 @@
 | Backend service | `backend/service/sellgar.product.service` | Product catalog service |
 | Backend service | `backend/service/sellgar.store.service` | Sellable products, future prices/stock/reservations |
 | Backend service | `backend/service/sellgar.shop.service` | Shops/sales channels |
-| Backend service | `backend/service/sellgar.file.service` | File metadata service |
-| Backend service | `backend/service/sellgar.media.service` | Media upload/CDN/MinIO service |
+| Backend service | `backend/service/sellgar.file.service` | Unified file metadata, upload, S3 and CDN service |
 | Frontend | `frontend/sellgar.ui.admin` | Admin frontend |
 | Frontend | `frontend/sellgar.ui.desktop` | Desktop UI |
 | Mobile | `frontend/sellgar.mobile.shop` | Mobile shop application |
