@@ -1,6 +1,6 @@
 # Изображения корзины и снимка заказа
 
-Статус: реализовано, очищено и развёрнуто в dev 2026-12-21.
+Статус: исторический отчёт о выпуске 2026-12-21. Архитектура ниже заменена 2026-12-31 с миграцией dev 2027-01-01: File-проекция и файловые события удалены. Текущий контракт — backend/service/sellgar.file.service/docs/unified-file-service.md. Старый smoke удалён; актуальные проверки — Product/Store/Cart/Order PostgreSQL suites.
 
 ## Согласованный scope
 
@@ -55,7 +55,7 @@ kit или framework в этой задаче нет.
   каталог сборки удалён.
 - Изолированный File → RabbitMQ → Cart smoke проверил outbox/inbox, полные FK
   relations, preview, замороженный Order snapshot, duplicate delivery и перезапуски
-  publisher/consumer. Повторяемый сценарий: `agent/scripts/smoke-cart-images.cjs`.
+  publisher/consumer. Исторический сценарий File → Cart выведен вместе с этим протоколом.
 - Резервные копии dev File/Cart успешно восстановлены в отдельном PostgreSQL;
   обе новые миграции прошли на копиях. Тестовый PostgreSQL после проверки удалён.
   Исходные dump и свежий cutover backup сохранены вне Git в приватном каталоге.

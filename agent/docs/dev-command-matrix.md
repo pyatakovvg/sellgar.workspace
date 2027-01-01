@@ -303,23 +303,19 @@ yarn start:file_srv.dev
 
 Ожидаемый локальный порт: `5040`; Kubernetes использует 8080.
 
-### Media Service
+### S3 и CDN объединённого File
 
-Рабочая директория:
-
-```bash
-cd backend/service/sellgar.media.service/code
-```
-
-Команды:
+Из `backend/service/sellgar.file.service/code`:
 
 ```bash
-docker compose up -d
-yarn build
-yarn start:dev
+docker compose -p sellgarmediaservice up -d
 ```
 
-Ожидаемые локальные порты: service `5050`, MinIO `9000/9001`, local CDN `8088`.
+Compose переиспользует существующие external volumes; не удалять их и не выполнять down -v.
+MINIO_* нужны процессу File. Порты: File `5040`, MinIO `9000/9001`, CDN `8088`.
+Отдельный Media на `5050` в новом локальном контуре не запускается. Media выведен из dev-доставки; его values фиксируют replicas=0 и отключённый ingress.
+Контракт перехода и проверки:
+`backend/service/sellgar.file.service/docs/unified-file-service.md`.
 
 ## Frontend
 

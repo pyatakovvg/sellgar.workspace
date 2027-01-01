@@ -55,8 +55,8 @@
 | Payment service | `backend/service/sellgar.payment.service/AGENTS.md` | тестовая интеграция; build, unit/integration и сквозной smoke Order; банковского провайдера нет |
 | Деплой Order/Payment | `infrastructure/sellgar.infrastructure/docs/checkout-services.md` | первый dev rollout проверен: CI, миграции, digest, health и RMQ; локальные Docker-проверки — `smoke-checkout-images.cjs` |
 | Shop service | `backend/service/sellgar.shop.service/AGENTS.md` | shop/channel design/build |
-| File service | `backend/service/sellgar.file.service/AGENTS.md` | file metadata API smoke |
-| Media service | `backend/service/sellgar.media.service/AGENTS.md` | media upload/CDN/MinIO smoke |
+| File service | `backend/service/sellgar.file.service/AGENTS.md` | единые upload/storage/metadata/CDN; migration и API smoke |
+| Media service (retired) | `backend/service/sellgar.media.service/AGENTS.md` | возможности объединены в File; отдельный runtime не запускать |
 | Admin frontend | `frontend/sellgar.ui.admin/AGENTS.md` | browser/manual smoke + frontend build |
 | UI kit | `frontend/sellgar.ui.admin/code/library/sellgar.kit.ui/AGENTS.md` | storybook/build checks |
 | Desktop UI | `frontend/sellgar.ui.desktop/AGENTS.md` | package-local build/run |
